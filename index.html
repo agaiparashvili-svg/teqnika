@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ტექნიკის კლასიფიკატორი</title>
+<meta name="theme-color" content="#534AB7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#0B0B14; --panel:#13131F; --panel2:#1A1A2B; --line:#2A2A42;
+    --purple:#534AB7; --purpleLight:#7B72E0; --cyan:#39E0F5;
+    --text:#E8E8F4; --dim:#8C8CA8; --warn:#FFB454;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 20px);}
+  .wrap{max-width:1100px;margin:0 auto;padding-top:20px;}
+  h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.5px;}
+  .cyan{color:var(--cyan);} .pl{color:var(--purpleLight);}
+  .row{display:flex;align-items:center;gap:12px;}
+  .between{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+  .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--purple),var(--purpleLight));
+    box-shadow:0 0 22px rgba(83,74,183,.4);font-size:22px;}
+  .sub{font-size:11px;color:var(--dim);font-family:monospace;letter-spacing:1px;text-transform:uppercase;}
+  .hr{height:1px;background:linear-gradient(90deg,var(--purple),transparent);margin:16px 0 18px;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;}
+  .pad{padding:14px 16px;}
+  .label-min{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);
+    font-family:monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:11px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .chip{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:8px 15px;
+    font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);}
+  .chip.active{background:linear-gradient(135deg,var(--purple),var(--purpleLight));
+    color:#fff;border-color:transparent;box-shadow:0 0 16px rgba(83,74,183,.4);}
+  .chip-add{background:transparent;color:var(--cyan);border:1px dashed rgba(57,224,245,.4);}
+  .btn{display:inline-flex;align-items:center;gap:7px;border-radius:10px;padding:10px 16px;
+    font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);
+    background:transparent;color:var(--text);font-family:inherit;}
+  .btn-primary{background:linear-gradient(135deg,var(--purple),var(--purpleLight));
+    color:#fff;border:none;box-shadow:0 0 18px rgba(83,74,183,.35);font-weight:700;padding:11px 20px;font-size:14px;}
+  .btn-cyan{background:var(--cyan);color:#04222B;border:none;font-weight:800;padding:10px 18px;font-size:14px;
+    box-shadow:0 0 18px rgba(57,224,245,.35);}
+  .btn:disabled{opacity:.6;}
+  .drop{display:block;border:2px dashed var(--line);border-radius:16px;padding:28px 22px;
+    text-align:center;cursor:pointer;background:var(--panel);margin-bottom:14px;transition:.2s;}
+  .drop:active{background:rgba(57,224,245,.05);border-color:var(--cyan);}
+  .drop .ic{width:52px;height:52px;border-radius:14px;margin:0 auto 12px;background:var(--panel2);
+    display:grid;place-items:center;border:1px solid var(--line);font-size:24px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px;}
+  .thumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line);}
+  .thumb img{width:100%;height:100%;object-fit:cover;}
+  .thumb .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:6px;border:none;
+    background:rgba(0,0,0,.6);color:#fff;cursor:pointer;display:grid;place-items:center;font-size:13px;}
+  .prog{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-bottom:14px;}
+  .prog>div{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));width:0;transition:width .3s;}
+  .divider{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .divider .l{flex:1;height:1px;background:var(--line);}
+  .catbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+  .catchip{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 12px;
+    font-size:12px;font-weight:600;background:rgba(83,74,183,.13);
+    border:1px solid rgba(83,74,183,.33);color:var(--purpleLight);}
+  .catchip.warn{background:rgba(255,180,84,.1);border-color:rgba(255,180,84,.27);color:var(--warn);}
+  .tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:auto;}
+  table{border-collapse:collapse;width:100%;min-width:840px;}
+  th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);
+    background:rgba(83,74,183,.13);font-size:12px;font-weight:700;white-space:nowrap;}
+  td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);}
+  .num{padding:6px 8px;text-align:center;color:var(--dim);font-size:12px;font-family:monospace;white-space:nowrap;}
+  td input, td select{width:100%;background:transparent;border:none;outline:none;color:var(--text);
+    font-size:13px;padding:8px 10px;min-width:90px;font-family:inherit;}
+  td select{appearance:none;cursor:pointer;color:var(--purpleLight);font-weight:600;}
+  th input{width:100%;background:transparent;border:none;outline:none;color:var(--cyan);
+    font-size:12px;font-weight:700;min-width:60px;font-family:inherit;}
+  .cell-cat input{color:var(--cyan);font-weight:600;}
+  .iconbtn{background:transparent;border:none;color:var(--dim);cursor:pointer;font-size:13px;padding:2px;}
+  .ph{width:40px;height:40px;border-radius:6px;margin:0 auto;border:1px dashed var(--line);
+    display:grid;place-items:center;background:var(--panel2);color:var(--dim);font-size:14px;}
+  .banner{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px;}
+  .banner.warn{background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.3);color:var(--warn);}
+  .banner.err{background:#3A1A1A;border:1px solid #5C2B2B;color:#FF9B9B;}
+  .keyinput{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:11px 13px;color:var(--text);font-size:14px;font-family:monospace;outline:none;}
+  .muted{font-size:12px;color:var(--dim);margin-top:10px;font-family:monospace;}
+  .hidden{display:none !important;}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.3);
+    border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  select option{background:var(--panel2);color:var(--text);}
+  .objinput{background:var(--panel2);border:1px solid var(--cyan);border-radius:20px;padding:6px 10px;
+    color:var(--text);font-size:14px;outline:none;width:150px;font-family:inherit;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="between">
+    <div class="row">
+      <div class="logo">▦</div>
+      <div>
+        <h1>ტექნიკის <span class="cyan">კლასიფიკატორი</span></h1>
+        <div class="sub">ფოტო → კატეგორია → ექსელი · ANZ-2</div>
+      </div>
+    </div>
+    <button class="btn" id="gearBtn" title="პარამეტრები">⚙ გასაღები</button>
+  </div>
+  <div class="hr"></div>
+
+  <!-- API key banner -->
+  <div class="banner warn hidden" id="keyBanner">
+    <span>⚠</span><span>აპის ასამუშავებლად ჩასვი შენი Anthropic API გასაღები — დააჭირე „⚙ გასაღები".</span>
+  </div>
+
+  <!-- Settings -->
+  <div class="panel pad hidden" id="settings" style="margin-bottom:16px;">
+    <div class="label-min">🔑 Anthropic API გასაღები</div>
+    <input class="keyinput" id="keyField" type="password" placeholder="sk-ant-..." autocomplete="off">
+    <div class="muted">გასაღები ინახება მხოლოდ ამ მოწყობილობაზე (localStorage), არსად არ იგზავნება Claude-ის გარდა. აიღე console.anthropic.com-დან.</div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn btn-primary" id="saveKey">შენახვა</button>
+      <button class="btn" id="clearKey">წაშლა</button>
+    </div>
+  </div>
+
+  <!-- Objects -->
+  <div class="panel pad" style="margin-bottom:16px;">
+    <div class="label-min">🏢 ობიექტი</div>
+    <div class="chips" id="objChips"></div>
+  </div>
+
+  <!-- Upload -->
+  <label class="drop" id="dropzone">
+    <div class="ic">⬆</div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px;">დააჭირე ფოტოების ასარჩევად</div>
+    <div style="font-size:13px;color:var(--dim);margin-bottom:14px;">
+      მიეწერება ობიექტს: <span class="pl" id="dzObj" style="font-weight:700;">—</span> · თითო ფოტო = თითო მოწყობილობა
+    </div>
+    <span class="btn btn-primary" style="pointer-events:none;">⬆ ფოტოების არჩევა</span>
+    <input id="fileInput" type="file" accept="image/*" multiple
+      style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;">
+  </label>
+
+  <!-- Manual add -->
+  <div class="divider">
+    <div class="l"></div>
+    <button class="btn" id="manualBtn"><span class="cyan">＋</span> ხელით დამატება (ბირკის გარეშე)</button>
+    <div class="l"></div>
+  </div>
+
+  <!-- Files preview -->
+  <div id="filesSection" class="hidden" style="margin-bottom:20px;">
+    <div class="between" style="margin-bottom:12px;">
+      <span class="muted" id="filesCount" style="margin-top:0;"></span>
+      <div class="row">
+        <button class="btn" id="clearFiles">🗑 გასუფთავება</button>
+        <button class="btn btn-primary" id="runBtn">⊹ კლასიფიკაცია და ამოღება</button>
+      </div>
+    </div>
+    <div class="prog hidden" id="progBar"><div></div></div>
+    <div class="grid" id="filesGrid"></div>
+  </div>
+
+  <!-- Error -->
+  <div class="banner err hidden" id="errorBox"></div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+    <div class="catbar" id="catbar"></div>
+    <div class="between" style="margin-bottom:14px;">
+      <div class="cyan" style="font-size:14px;display:inline-flex;align-items:center;gap:8px;">
+        ✓ <span id="rowCount">0</span> ერთეული ცხრილში
+      </div>
+      <div class="row" style="flex-wrap:wrap;">
+        <button class="btn" id="addManual2"><span class="cyan">＋</span> ხელით</button>
+        <button class="btn" id="groupBtn">▤ კატეგორიებად დაჯგუფება</button>
+        <button class="btn" id="addColBtn">＋ სვეტი</button>
+        <button class="btn btn-cyan" id="exportBtn">⬇ ექსელში გადატანა</button>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="muted">უჯრებზე დაჭერით შეასწორებ · ობიექტი ჩამოსაშლელით იცვლება · დაჯგუფებისას თითო კატეგორია ცალკე ფურცელზე გადადის</div>
+  </div>
+
+</div>
+
+<script>
+// ─── კონსტანტები ───
+const BASE_COLUMNS = ["ობიექტი","კატეგორია","დასახელება","ბრენდი","მოდელი","სერიული ნომერი","რაოდენობა","მდგომარეობა","შენიშვნა"];
+const FIELD_KEYS = ["category","name","brand","model","serial","quantity","condition","notes"];
+const OBJ_INDEX = 0, CAT_INDEX = 1;
+const DEFAULT_OBJECTS = ["შატო","იკე","ოვალი","ჯაზი","შვედური"];
+const MODEL = "claude-sonnet-4-6";
+
+// ─── მდგომარეობა ───
+const state = {
+  apiKey: localStorage.getItem("anthropic_key") || "",
+  objects: JSON.parse(localStorage.getItem("teknika_objects") || "null") || DEFAULT_OBJECTS.slice(),
+  selectedObject: null,
+  files: [],
+  columns: BASE_COLUMNS.slice(),
+  rows: [],
+  grouped: false,
+  status: "idle",
+  addingObj: false,
+};
+state.selectedObject = state.objects[0] || "";
+
+const $ = (id) => document.getElementById(id);
+
+// ─── ობიექტების ჩიპები ───
+function renderObjects(){
+  const box = $("objChips");
+  box.innerHTML = "";
+  state.objects.forEach((obj) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (obj === state.selectedObject ? " active" : "");
+    b.textContent = (obj === state.selectedObject ? "✓ " : "") + obj;
+    b.onclick = () => { state.selectedObject = obj; renderObjects(); $("dzObj").textContent = obj; updateFilesCount(); };
+    box.appendChild(b);
+  });
+  if(state.addingObj){
+    const span = document.createElement("span");
+    span.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
+    const inp = document.createElement("input");
+    inp.className = "objinput"; inp.placeholder = "ობიექტის სახელი";
+    inp.onkeydown = (e) => { if(e.key==="Enter") commitObj(inp.value); if(e.key==="Escape"){ state.addingObj=false; renderObjects(); } };
+    const ok = document.createElement("button"); ok.className="chip chip-add"; ok.textContent="✓";
+    ok.onclick = () => commitObj(inp.value);
+    span.appendChild(inp); span.appendChild(ok);
+    box.appendChild(span);
+    setTimeout(()=>inp.focus(),0);
+  } else {
+    const add = document.createElement("button");
+    add.className = "chip chip-add"; add.textContent = "＋ ობიექტი";
+    add.onclick = () => { state.addingObj = true; renderObjects(); };
+    box.appendChild(add);
+  }
+  $("dzObj").textContent = state.selectedObject || "—";
+}
+function commitObj(name){
+  name = (name||"").trim();
+  if(name && !state.objects.includes(name)){
+    state.objects.push(name); state.selectedObject = name;
+    localStorage.setItem("teknika_objects", JSON.stringify(state.objects));
+  }
+  state.addingObj = false; renderObjects(); updateFilesCount();
+}
+
+// ─── სურათის ჩატვირთვა + შემცირება ───
+function loadResize(file){
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1568;
+        let {width:w, height:h} = img;
+        if(Math.max(w,h) > MAX){ const s = MAX/Math.max(w,h); w=Math.round(w*s); h=Math.round(h*s); }
+        const cv = document.createElement("canvas"); cv.width=w; cv.height=h;
+        cv.getContext("2d").drawImage(img,0,0,w,h);
+        const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+        res({ dataUrl, base64: dataUrl.split(",")[1], mediaType:"image/jpeg", name:file.name });
+      };
+      img.onerror = rej; img.src = reader.result;
+    };
+    reader.onerror = rej; reader.readAsDataURL(file);
+  });
+}
+
+async function addFiles(list){
+  const imgs = Array.from(list).filter(f => f.type.startsWith("image/"));
+  for(const f of imgs){
+    try{
+      const r = await loadResize(f);
+      state.files.push({ id: Date.now()+"-"+Math.random().toString(36).slice(2,7), ...r });
+    }catch(e){ console.error(e); }
+  }
+  renderFiles();
+}
+
+function updateFilesCount(){
+  $("filesCount").textContent = state.files.length
+    ? state.files.length + " ფოტო · ობიექტი: " + state.selectedObject : "";
+}
+
+function renderFiles(){
+  const sec = $("filesSection"), grid = $("filesGrid");
+  if(!state.files.length){ sec.classList.add("hidden"); return; }
+  sec.classList.remove("hidden");
+  updateFilesCount();
+  grid.innerHTML = "";
+  state.files.forEach((f) => {
+    const d = document.createElement("div"); d.className = "thumb";
+    const im = document.createElement("img"); im.src = f.dataUrl;
+    d.appendChild(im);
+    if(state.status !== "working"){
+      const x = document.createElement("button"); x.className="x"; x.textContent="✕";
+      x.onclick = () => { state.files = state.files.filter(g => g.id !== f.id); renderFiles(); };
+      d.appendChild(x);
+    }
+    grid.appendChild(d);
+  });
+}
+
+// ─── Claude API გამოძახება ───
+async function classifyOne(file){
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{
+      "content-type":"application/json",
+      "x-api-key": state.apiKey,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body: JSON.stringify({
+      model: MODEL, max_tokens: 1500,
+      messages:[{ role:"user", content:[
+        { type:"image", source:{ type:"base64", media_type:file.mediaType, data:file.base64 } },
+        { type:"text", text:
+          "ეს არის ფოტო ერთი ტექნიკის/მოწყობილობის ერთეულზე (მაგ. ჩილერი, მაცივარი, კონვექციური ღუმელი, ტუმბო, კონდიციონერი და ა.შ.). "+
+          "ამოიცანი მისი კატეგორია და წაიკითხე ფოტოზე ან ქარხნულ ეტიკეტზე/ტაბლოზე ხილული ყველა მონაცემი. "+
+          "კატეგორია ქართულად დაასახელე ერთი მოკლე სიტყვით/ფრაზით. თუ რომელიმე ველი არ ჩანს, დატოვე ცარიელი string. "+
+          "უპასუხე მხოლოდ ვალიდური JSON ობიექტით, ახსნისა და markdown-ის გარეშე, ზუსტად ამ ველებით: "+
+          '{"category":"","name":"","brand":"","model":"","serial":"","quantity":"","condition":"","notes":""}. ყველა მნიშვნელობა string.'
+        }
+      ]}]
+    })
+  });
+  if(!res.ok){
+    let msg = "API შეცდომა ("+res.status+")";
+    try{ const j = await res.json(); if(j.error?.message) msg += ": "+j.error.message; }catch(e){}
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  const raw = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n");
+  const clean = raw.replace(/```json/gi,"").replace(/```/g,"").trim();
+  const s = clean.indexOf("{"), e = clean.lastIndexOf("}");
+  const parsed = JSON.parse(s>=0&&e>=0 ? clean.slice(s,e+1) : clean);
+  return FIELD_KEYS.map(k => parsed[k]!=null ? String(parsed[k]) : "");
+}
+
+async function run(){
+  if(!state.files.length) return;
+  if(!state.apiKey){ showError("ჯერ ჩასვი API გასაღები (⚙ გასაღები)."); openSettings(); return; }
+  state.status = "working"; hideError();
+  $("runBtn").innerHTML = '<span class="spin"></span> 0/'+state.files.length;
+  $("runBtn").disabled = true;
+  $("progBar").classList.remove("hidden");
+  const bar = $("progBar").firstElementChild;
+  const extra = state.columns.length - BASE_COLUMNS.length;
+  const total = state.files.length;
+  let anyOk = false;
+  for(let i=0;i<total;i++){
+    const file = state.files[i];
+    let fields;
+    try{ fields = await classifyOne(file); anyOk = true; }
+    catch(err){
+      console.error(err);
+      fields = FIELD_KEYS.map(()=>""); fields[0]="ვერ ამოვიცანი"; fields[FIELD_KEYS.indexOf("notes")]=file.name;
+      if(i===0) showError(err.message); // პირველივე შეცდომა აჩვენე (მაგ. გასაღები არასწორი)
+    }
+    const cells = [state.selectedObject, ...fields];
+    for(let k=0;k<extra;k++) cells.push("");
+    state.rows.push({ cells, thumb:file.dataUrl, manual:false });
+    $("runBtn").innerHTML = '<span class="spin"></span> '+(i+1)+'/'+total;
+    bar.style.width = ((i+1)/total*100)+"%";
+    renderTable();
+  }
+  state.files = [];
+  state.status = anyOk ? "done" : "error";
+  $("runBtn").innerHTML = "⊹ კლასიფიკაცია და ამოღება";
+  $("runBtn").disabled = false;
+  $("progBar").classList.add("hidden");
+  bar.style.width = "0";
+  renderFiles();
+  renderTable();
+  if(!anyOk && !$("errorBox").textContent) showError("ვერცერთი სურათი ვერ დავამუშავე. შეამოწმე გასაღები ან სცადე სხვა ფოტოები.");
+}
+
+function addManualRow(){
+  const cells = state.columns.map((_,i) => i===OBJ_INDEX ? state.selectedObject : "");
+  state.rows.push({ cells, thumb:null, manual:true });
+  if(state.status==="idle") state.status="done";
+  renderTable();
+}
+
+// ─── ცხრილის რენდერი ───
+function displayRows(){
+  if(!state.grouped) return state.rows.map((r,i)=>({r,i}));
+  return state.rows.map((r,i)=>({r,i}))
+    .sort((a,b)=>(a.r.cells[CAT_INDEX]||"").localeCompare(b.r.cells[CAT_INDEX]||"","ka"));
+}
+
+function renderTable(){
+  const results = $("results");
+  if(!state.rows.length){ results.classList.add("hidden"); return; }
+  results.classList.remove("hidden");
+  $("rowCount").textContent = state.rows.length;
+
+  // კატეგორიების შეჯამება
+  const counts = {};
+  state.rows.forEach(r => { const k = r.cells[CAT_INDEX]||"უცნობი"; counts[k]=(counts[k]||0)+1; });
+  const cb = $("catbar"); cb.innerHTML = "";
+  Object.entries(counts).forEach(([cat,n]) => {
+    const s = document.createElement("span");
+    s.className = "catchip" + (cat==="ვერ ამოვიცანი" ? " warn" : "");
+    s.innerHTML = cat + ' <span style="color:var(--dim)">×'+n+'</span>';
+    cb.appendChild(s);
+  });
+
+  // thead
+  const thead = $("thead");
+  thead.innerHTML = "";
+  const tr = document.createElement("tr");
+  tr.innerHTML = '<th style="width:54px;text-align:center;">ფოტო</th><th style="width:42px;text-align:center;color:var(--dim);">#</th>';
+  state.columns.forEach((c,ci) => {
+    const th = document.createElement("th");
+    const inp = document.createElement("input"); inp.value = c;
+    inp.oninput = (e) => { state.columns[ci] = e.target.value; };
+    th.appendChild(inp);
+    if(ci!==OBJ_INDEX && ci!==CAT_INDEX){
+      const del = document.createElement("button"); del.className="iconbtn"; del.textContent="✕";
+      del.style.marginLeft="4px";
+      del.onclick = () => { state.columns.splice(ci,1); state.rows.forEach(r=>r.cells.splice(ci,1)); renderTable(); };
+      th.appendChild(del);
+    }
+    tr.appendChild(th);
+  });
+  thead.appendChild(tr);
+
+  // tbody
+  const tbody = $("tbody"); tbody.innerHTML = "";
+  displayRows().forEach(({r,i}, displayIdx) => {
+    const row = document.createElement("tr");
+    if(displayIdx % 2) row.style.background = "var(--panel2)";
+
+    const tdPhoto = document.createElement("td");
+    tdPhoto.style.cssText = "padding:4px;text-align:center;";
+    if(r.thumb){ const im=document.createElement("img"); im.src=r.thumb;
+      im.style.cssText="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--line);";
+      tdPhoto.appendChild(im); }
+    else { const ph=document.createElement("div"); ph.className="ph"; ph.textContent="✎"; tdPhoto.appendChild(ph); }
+    row.appendChild(tdPhoto);
+
+    const tdNum = document.createElement("td"); tdNum.className="num";
+    tdNum.innerHTML = '<span style="margin-right:6px;">'+(displayIdx+1)+'</span>';
+    const del = document.createElement("button"); del.className="iconbtn"; del.textContent="🗑";
+    del.onclick = () => { state.rows.splice(i,1); renderTable(); };
+    tdNum.appendChild(del); row.appendChild(tdNum);
+
+    r.cells.forEach((cell,ci) => {
+      const td = document.createElement("td");
+      if(ci===OBJ_INDEX){
+        const sel = document.createElement("select");
+        const has = state.objects.includes(cell);
+        if(!has){ const o=document.createElement("option"); o.value=cell; o.textContent=cell||"—"; sel.appendChild(o); }
+        state.objects.forEach(o => { const op=document.createElement("option"); op.value=o; op.textContent=o; sel.appendChild(op); });
+        sel.value = cell;
+        sel.onchange = (e) => { r.cells[OBJ_INDEX]=e.target.value; if(state.grouped) renderTable(); };
+        td.appendChild(sel);
+      } else {
+        if(ci===CAT_INDEX) td.className = "cell-cat";
+        const inp = document.createElement("input"); inp.value = cell;
+        inp.oninput = (e) => { r.cells[ci] = e.target.value; };
+        td.appendChild(inp);
+      }
+      row.appendChild(td);
+    });
+    tbody.appendChild(row);
+  });
+}
+
+// ─── ექსელში გადატანა ───
+function sanitize(s){ return ((s||"უცნობი").replace(/[\\\/?*:\[\]]/g,"_").slice(0,31)) || "ფურცელი"; }
+function autoCols(cols, dataRows){
+  return cols.map((c,i)=>{
+    let max = String(c).length;
+    dataRows.forEach(r => { max = Math.max(max, String(r[i]||"").length); });
+    return { wch: Math.min(Math.max(max+2,10),50) };
+  });
+}
+function exportExcel(){
+  if(typeof XLSX==="undefined"){ showError("ექსელის ბიბლიოთეკა ვერ ჩაიტვირთა — შეამოწმე ინტერნეტი."); return; }
+  const wb = XLSX.utils.book_new();
+  const aoa = state.rows.map(r => r.cells);
+  if(state.grouped){
+    const cats = [...new Set(state.rows.map(r => r.cells[CAT_INDEX]||"უცნობი"))];
+    cats.forEach(cat => {
+      const sub = aoa.filter(c => (c[CAT_INDEX]||"უცნობი")===cat);
+      const ws = XLSX.utils.aoa_to_sheet([state.columns, ...sub]);
+      ws["!cols"] = autoCols(state.columns, sub);
+      XLSX.utils.book_append_sheet(wb, ws, sanitize(cat));
+    });
+  } else {
+    const ws = XLSX.utils.aoa_to_sheet([state.columns, ...aoa]);
+    ws["!cols"] = autoCols(state.columns, aoa);
+    XLSX.utils.book_append_sheet(wb, ws, "ტექნიკა");
+  }
+  XLSX.writeFile(wb, "tehnika-inventar.xlsx");
+}
+
+// ─── შეცდომები + პარამეტრები ───
+function showError(msg){ const b=$("errorBox"); b.textContent="⚠ "+msg; b.classList.remove("hidden"); }
+function hideError(){ $("errorBox").classList.add("hidden"); $("errorBox").textContent=""; }
+function openSettings(){ $("settings").classList.remove("hidden"); $("keyField").focus(); }
+function refreshKeyBanner(){ $("keyBanner").classList.toggle("hidden", !!state.apiKey); }
+
+// ─── მოვლენები ───
+$("gearBtn").onclick = () => $("settings").classList.toggle("hidden");
+$("keyField").value = state.apiKey;
+$("saveKey").onclick = () => {
+  state.apiKey = $("keyField").value.trim();
+  localStorage.setItem("anthropic_key", state.apiKey);
+  refreshKeyBanner(); $("settings").classList.add("hidden"); hideError();
+};
+$("clearKey").onclick = () => {
+  state.apiKey=""; $("keyField").value=""; localStorage.removeItem("anthropic_key"); refreshKeyBanner();
+};
+$("fileInput").onchange = (e) => { if(e.target.files?.length) addFiles(e.target.files); e.target.value=""; };
+$("manualBtn").onclick = addManualRow;
+$("addManual2").onclick = addManualRow;
+$("clearFiles").onclick = () => { state.files=[]; renderFiles(); };
+$("runBtn").onclick = run;
+$("addColBtn").onclick = () => { state.columns.push("სვეტი "+(state.columns.length+1)); state.rows.forEach(r=>r.cells.push("")); renderTable(); };
+$("groupBtn").onclick = () => {
+  state.grouped = !state.grouped;
+  const b = $("groupBtn");
+  b.textContent = (state.grouped ? "▤ დაჯგუფებულია" : "▤ კატეგორიებად დაჯგუფება");
+  b.style.color = state.grouped ? "var(--cyan)" : "var(--text)";
+  b.style.borderColor = state.grouped ? "var(--cyan)" : "var(--line)";
+  renderTable();
+};
+$("exportBtn").onclick = exportExcel;
+
+// ─── სტარტი ───
+renderObjects();
+refreshKeyBanner();
+
+// Service worker რეგისტრაცია
+if("serviceWorker" in navigator){
+  window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
